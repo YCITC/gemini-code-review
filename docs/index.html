@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Code Review — Setup</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px;
+    }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #f0f6fc;
+    }
+
+    .subtitle {
+      color: #8b949e;
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #c9d1d9;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 12px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #e6edf3;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: #58a6ff;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #8b949e;
+      margin-top: 5px;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 24px;
+      padding: 10px 20px;
+      background: #238636;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn:hover { background: #2ea043; }
+
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #8b949e;
+      margin: 28px 0 12px;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: #c9d1d9;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #58a6ff;
+    }
+
+    code {
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.82em;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      color: #79c0ff;
+    }
+
+    /* Callback UI */
+    #callback-section { display: none; }
+
+    .cred-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #8b949e;
+      margin-bottom: 4px;
+    }
+
+    .cred-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cred-value {
+      flex: 1;
+      padding: 8px 12px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.82rem;
+      color: #79c0ff;
+      overflow-x: auto;
+      white-space: pre;
+      resize: vertical;
+    }
+
+    textarea.cred-value { min-height: 160px; }
+
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 0 12px;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      align-self: flex-start;
+    }
+
+    .copy-btn:hover { background: #30363d; }
+
+    .success-badge {
+      display: inline-block;
+      background: #1f6823;
+      border: 1px solid #238636;
+      color: #56d364;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-left: 8px;
+    }
+
+    .error-box {
+      background: #2d1117;
+      border: 1px solid #f85149;
+      border-radius: 6px;
+      padding: 12px;
+      color: #f85149;
+      font-size: 0.85rem;
+      margin-top: 16px;
+    }
+
+    #loading { color: #8b949e; margin-top: 16px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<div class="card" id="setup-section">
+  <h1>Gemini Code Review</h1>
+  <p class="subtitle">
+    One-click setup: creates a GitHub App that lets <strong>Gemini[bot]</strong>
+    post inline code review comments on your pull requests.
+  </p>
+
+  <label for="org-input">Organization name <span style="color:#8b949e">(optional — leave blank for personal account)</span></label>
+  <input type="text" id="org-input" placeholder="e.g. my-org" autocomplete="off" spellcheck="false" />
+  <p class="hint">Fill in if you want to install the App under a GitHub organization.</p>
+
+  <form id="manifest-form" method="post">
+    <input type="hidden" name="manifest" id="manifest-input" />
+    <button type="submit" class="btn" id="create-btn">Create Gemini GitHub App</button>
+  </form>
+
+  <div class="section-title">How it works</div>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <div>Click the button above — GitHub will guide you to confirm the new App and choose which repos to install it on.</div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div>You'll be redirected back here and shown your <code>APP_ID</code> and <code>PRIVATE_KEY</code>.</div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div>
+      Add three secrets to your repo (<code>Settings → Secrets and variables → Actions</code>):
+      <br /><code>GH_APP_ID</code>, <code>GH_APP_PRIVATE_KEY</code>, <code>GEMINI_API_KEY</code>
+    </div>
+  </div>
+  <div class="step">
+    <div class="step-num">4</div>
+    <div>
+      Add the workflow file — see the
+      <a href="https://github.com/YCITC/gemini-code-review#readme" style="color:#58a6ff">README</a>
+      for the full YAML.
+    </div>
+  </div>
+</div>
+
+<!-- Callback section (shown after GitHub redirects back with ?code=xxx) -->
+<div class="card" id="callback-section">
+  <h1>App Created Successfully</h1>
+  <p class="subtitle">Copy the values below and add them as secrets in your repository.</p>
+
+  <div id="loading">Exchanging code for credentials…</div>
+  <div id="cred-area" style="display:none">
+
+    <div class="cred-label">APP_ID <span id="app-id-badge"></span></div>
+    <div class="cred-box">
+      <div class="cred-value" id="app-id-value"></div>
+      <button class="copy-btn" onclick="copyText('app-id-value', this)">Copy</button>
+    </div>
+
+    <div class="cred-label">PRIVATE_KEY (PEM) <span id="pem-badge"></span></div>
+    <div class="cred-box">
+      <textarea class="cred-value" id="pem-value" readonly></textarea>
+      <button class="copy-btn" onclick="copyText('pem-value', this)">Copy</button>
+    </div>
+
+    <div class="section-title">Next steps</div>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>Go to your repo → <code>Settings → Secrets and variables → Actions</code></div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>Add secret <code>GH_APP_ID</code> with the value above</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>Add secret <code>GH_APP_PRIVATE_KEY</code> with the PEM above</div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>Add secret <code>GEMINI_API_KEY</code> with your Google AI Studio key</div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div>
+        Create <code>.github/workflows/code-review.yml</code> — see the
+        <a href="https://github.com/YCITC/gemini-code-review#readme" style="color:#58a6ff">README</a>.
+      </div>
+    </div>
+  </div>
+  <div id="error-area"></div>
+</div>
+
+<script>
+  const REDIRECT_URL = "https://ycitc.github.io/gemini-code-review/";
+
+  const manifest = {
+    name: "Gemini Code Review",
+    url: "https://github.com/YCITC/gemini-code-review",
+    description: "AI code review powered by Google Gemini",
+    hook_attributes: { url: "https://example.com", active: false },
+    redirect_url: REDIRECT_URL,
+    public: false,
+    default_permissions: {
+      pull_requests: "write",
+      contents: "read"
+    }
+  };
+
+  const orgInput = document.getElementById("org-input");
+  const manifestForm = document.getElementById("manifest-form");
+  const manifestInput = document.getElementById("manifest-input");
+
+  document.getElementById("create-btn").addEventListener("click", function (e) {
+    e.preventDefault();
+    const org = orgInput.value.trim();
+    const base = org
+      ? `https://github.com/organizations/${org}/settings/apps/new`
+      : "https://github.com/settings/apps/new";
+    manifestForm.action = base;
+    manifestInput.value = JSON.stringify(manifest);
+    manifestForm.submit();
+  });
+
+  // Detect callback (?code=xxx)
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+
+  if (code) {
+    document.getElementById("setup-section").style.display = "none";
+    document.getElementById("callback-section").style.display = "block";
+
+    fetch(`https://api.github.com/app-manifests/${code}/conversions`, {
+      method: "POST",
+      headers: { "Accept": "application/vnd.github+json" }
+    })
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById("loading").style.display = "none";
+
+        if (data.message) {
+          showError("GitHub API error: " + data.message);
+          return;
+        }
+
+        document.getElementById("cred-area").style.display = "block";
+        document.getElementById("app-id-value").textContent = String(data.id);
+        document.getElementById("pem-value").value = data.pem;
+      })
+      .catch(err => {
+        document.getElementById("loading").style.display = "none";
+        showError("Failed to exchange code: " + err.message);
+      });
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("error-area");
+    el.innerHTML = `<div class="error-box">${msg}</div>`;
+  }
+
+  function copyText(elId, btn) {
+    const el = document.getElementById(elId);
+    const text = el.tagName === "TEXTAREA" ? el.value : el.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy"; }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
